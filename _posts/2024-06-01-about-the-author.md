@@ -12,9 +12,7 @@ image: semi_glow.jpg
 I'm an engineer, starting as an electronics engineer in Silicon Valley and later as a database designer and user of data quantitative analytics and graph visualization applications. I'd like to capture here what I've learned about the academic research data workflow and resulting innovations. 
 
 Will Snow
-* [contact info:](https://willsnow.tel/){:target="_blank"}
-* 
-* updating 20261218
+* [contact info](https://willsnow.tel/){:target="_blank"}
 
 
 
