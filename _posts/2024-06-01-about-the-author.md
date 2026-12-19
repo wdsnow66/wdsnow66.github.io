@@ -14,7 +14,7 @@ I'm an engineer, starting as an electronics engineer in Silicon Valley and later
 Will Snow
 * email: wdsnow at stanford dot edu
 * [project site](https://stanford.edu/~wdsnow/){:target="_blank"} has more information on prior projects
-
+* updating 20261218
 
 
 
