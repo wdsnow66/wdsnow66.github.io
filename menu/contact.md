@@ -4,8 +4,10 @@ title: Contact
 permalink: /contact
 ---
 
-There is a Hoover Library and Archives service desk for Researchers, use this form to the team [Get Hoover Library & Archives Assistance](https://stanford.service-now.com/it_services?id=sc_cat_item&sys_id=7fd988bf1b5fb34094c0fee58d4bcb86){:target="_blank"}. 
+Please visit [Link list](https://willsnow.tel/){:target="_blank"} for current contact information. 
 
-For more general Stanford IT questions, Researchers should use this [service request form](https://stanford.service-now.com/it_services?){:target="_blank"}. 
 
-Or feel free to contact me, see [About Me]({{ site.github.url }}{% post_url 2024-06-01-about-the-author %}). 
+## Acknowlegement regarding the Lagrange Template
+
+>Lagrange is an open source Jekyll theme designed by Paul Le for running a personal blog powered by Jekyll and GitHub Pages. Please visit his site to learn more. [Paul Le personal website](https://paulle.ca/){:target="_blank"}
+
