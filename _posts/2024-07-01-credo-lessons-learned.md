@@ -1,6 +1,5 @@
 ---
 layout: post
-published: false
 title: "Lessons Learned"
 author: "wdsnow"
 categories: journal
