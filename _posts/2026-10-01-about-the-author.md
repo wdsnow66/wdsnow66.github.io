@@ -4,13 +4,16 @@ title: "About Me"
 author: "wdsnow"
 categories: journal
 tags: [documentation,author]
+image: semi_glow.jpg
 ---
-
-# About Me
 
 I'm an engineer, starting as an electronics engineer in Silicon Valley and later as a database designer and user of data quantitative analytics and graph visualization applications. I'd like to capture here what I've learned about the academic research workflow and technology transfer to industry of resulting innovations. 
 
 Our business in this space, Visible Legacy, is offline at the moment due to the risky and hostile internet environment.
+
+Trying new things
+[Graph](/pages/graph.html)
+[Timeline](/pages/timeline.html)
 
 wdsnow
 

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knowledge Graph: Dr. Crystal L. Mackall</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding: 24px; }
+
+    header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px solid #334155; padding-bottom: 12px; }
+    h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+    .subtitle { font-size: 0.85rem; color: #94a3b8; margin-top: 2px; }
+
+    /* Controls & Legend */
+    .controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.8rem; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; color: #cbd5e1; font-size: 0.75rem; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+    
+    .btn-group { display: flex; gap: 8px; }
+    .btn { background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; }
+    .btn:hover { background: #334155; }
+
+    #viz-container {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      cursor: grab;
+    }
+    #viz-container:active { cursor: grabbing; }
+
+    svg { width: 100%; height: auto; display: block; }
+
+    /* Ball & Stick Styling */
+    .link { stroke: #475569; stroke-opacity: 0.6; stroke-width: 1.5px; transition: stroke-opacity 0.2s, stroke 0.2s; }
+    .link.highlighted { stroke: #f43f5e; stroke-opacity: 1; stroke-width: 2.5px; }
+
+    .link-label { font-size: 8px; fill: #94a3b8; text-anchor: middle; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+    .link-label.visible { opacity: 1; fill: #f8fafc; font-weight: 600; }
+
+    .node { cursor: pointer; stroke: #0f172a; stroke-width: 2px; transition: transform 0.15s, opacity 0.2s; }
+    .node:hover { stroke: #ffffff; stroke-width: 3px; }
+
+    .node-label { font-size: 10px; fill: #cbd5e1; pointer-events: none; font-weight: 500; }
+
+    /* Dimming state */
+    .dimmed { opacity: 0.12 !important; }
+
+    /* Tooltip */
+    #tooltip {
+      position: absolute;
+      display: none;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      pointer-events: none;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+      max-width: 280px;
+      z-index: 10;
+      backdrop-filter: blur(4px);
+    }
+    .tt-header { font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .tt-type { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .tt-row { font-size: 0.75rem; color: #94a3b8; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Dr. Crystal L. Mackall — Heterogeneous Knowledge Graph</h1>
+      <p class="subtitle">Ball-and-Stick Network: Grants, Disclosed Inventions, Publications & Collaborators</p>
+    </div>
+    <div style="font-size: 0.75rem; color: #94a3b8; text-align: right;">
+      <span>Leland Stanford Junior University</span><br>
+      <span style="color:#64748b;">Profiles CAP: 73276 | OTL Innovator: 13411</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#f43f5e"></div>Central PI</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Grant ($)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>Collaborator</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Invention (OTL)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#eab308"></div>Publication</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div>Funder</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#64748b"></div>Institute</div>
+    </div>
+    <div class="btn-group">
+      <button class="btn" id="btn-recenter">Recenter</button>
+      <button class="btn" id="btn-unfreeze">Unpin Nodes</button>
+    </div>
+  </div>
+
+  <div id="viz-container">
+    <div id="tooltip"></div>
+  </div>
+
+  <script>
+    // 1. DATA PAYLOAD
+    const graphData = {
+      nodes: [
+        { id: "pi_mackall", label: "Dr. Crystal Mackall", type: "Central_PI", r: 24, meta: { role: "Professor of Pediatrics & Medicine", cap_id: 73276, otl_id: 13411 } },
+        
+        { id: "funder_nci", label: "National Cancer Institute (NIH)", type: "Funder", r: 16, meta: { type: "Federal Agency" } },
+        { id: "grant_p01", label: "NIH P01CA257904 ($11.2M)", type: "Grant", r: 20, meta: { amount: "$11,200,000", period: "2021 - 2026" } },
+        { id: "grant_u54", label: "NIH U54CA232568 ($7.5M)", type: "Grant", r: 18, meta: { amount: "$7,500,000", period: "2018 - 2023" } },
+
+        { id: "collab_monje", label: "Dr. Michelle Monje", type: "Collaborator", r: 16, meta: { dept: "Neurology", co_authored: 14 } },
+        { id: "collab_lynn", label: "Dr. Rachel Lynn", type: "Collaborator", r: 14, meta: { role: "Lead Investigator / Co-Inventor" } },
+        { id: "collab_weber", label: "Dr. Evan Weber", type: "Collaborator", r: 14, meta: { role: "Postdoctoral Fellow / Co-Inventor" } },
+
+        { id: "inv_s18_293", label: "OTL S18-293 (c-Jun)", type: "Invention", r: 15, meta: { year: 2018, status: "Licensed / Patent Pending" } },
+        { id: "inv_s19_412", label: "OTL S19-412 (GD2-CAR)", type: "Invention", r: 15, meta: { year: 2019, status: "Active Clinical Trials" } },
+        { id: "inv_s20_318", label: "OTL S20-318 (CAR Inhibition)", type: "Invention", r: 14, meta: { year: 2020, status: "Disclosed" } },
+
+        { id: "pub_nature_2019", label: "Nature 2019 (c-Jun Resistance)", type: "Paper", r: 18, meta: { journal: "Nature", year: 2019, citations: 1050 } },
+        { id: "pub_nature_2022", label: "Nature 2022 (GD2 DIPG Trial)", type: "Paper", r: 17, meta: { journal: "Nature", year: 2022, citations: 390 } },
+        { id: "pub_science_2021", label: "Science 2021 (CAR-T Rest)", type: "Paper", r: 16, meta: { journal: "Science", year: 2021, citations: 480 } },
+
+        { id: "org_cct", label: "Center for Cancer Cell Therapy", type: "Organization", r: 15, meta: { role: "Founding Director" } },
+        { id: "org_biox", label: "Stanford Bio-X", type: "Organization", r: 13, meta: { affiliation: "Faculty Member" } }
+      ],
+      edges: [
+        { source: "funder_nci", target: "grant_p01", label: "FUNDED" },
+        { source: "funder_nci", target: "grant_u54", label: "FUNDED" },
+        { source: "pi_mackall", target: "grant_p01", label: "CONTACT_PI" },
+        { source: "pi_mackall", target: "grant_u54", label: "CONTACT_PI" },
+        { source: "collab_monje", target: "grant_p01", label: "PROJECT_LEADER" },
+
+        { source: "pi_mackall", target: "org_cct", label: "FOUNDING_DIR" },
+        { source: "pi_mackall", target: "org_biox", label: "AFFILIATED" },
+
+        { source: "pi_mackall", target: "inv_s18_293", label: "DISCLOSED" },
+        { source: "collab_lynn", target: "inv_s18_293", label: "CO_INVENTED" },
+        { source: "inv_s18_293", target: "pub_nature_2019", label: "FOUNDED_ON" },
+        { source: "grant_u54", target: "pub_nature_2019", label: "SUPPORTED" },
+        { source: "pi_mackall", target: "pub_nature_2019", label: "SENIOR_AUTHOR" },
+        { source: "collab_lynn", target: "pub_nature_2019", label: "FIRST_AUTHOR" },
+
+        { source: "pi_mackall", target: "inv_s19_412", label: "DISCLOSED" },
+        { source: "collab_monje", target: "inv_s19_412", label: "CO_INVENTED" },
+        { source: "inv_s19_412", target: "pub_nature_2022", label: "TRANSLATED_IN" },
+        { source: "grant_p01", target: "pub_nature_2022", label: "SUPPORTED" },
+        { source: "pi_mackall", target: "pub_nature_2022", label: "CO_SENIOR_AUTHOR" },
+        { source: "collab_monje", target: "pub_nature_2022", label: "CO_SENIOR_AUTHOR" },
+
+        { source: "pi_mackall", target: "inv_s20_318", label: "DISCLOSED" },
+        { source: "collab_weber", target: "inv_s20_318", label: "CO_INVENTED" },
+        { source: "inv_s20_318", target: "pub_science_2021", label: "FOUNDED_ON" },
+        { source: "pi_mackall", target: "pub_science_2021", label: "SENIOR_AUTHOR" },
+        { source: "collab_weber", target: "pub_science_2021", label: "FIRST_AUTHOR" }
+      ]
+    };
+
+    // 2. DIRECT HEX COLOR SCALE (UPDATED SPECIFICATION)
+    const colorMap = {
+      Central_PI: "#f43f5e",     // Rose / Red-Pink anchor
+      Grant: "#10b981",          // Green
+      Collaborator: "#f97316",   // Orange
+      Invention: "#ef4444",      // Red
+      Paper: "#eab308",          // Yellow
+      Funder: "#a855f7",         // Purple
+      Organization: "#64748b"    // Slate
+    };
+
+    // 3. FIXED COORDINATE SETUP
+    const width = 1100;
+    const height = 650;
+
+    const svg = d3.select("#viz-container")
+      .append("svg")
+      .attr("viewBox", `0 0 ${width} ${height}`);
+
+    const g = svg.append("g");
+
+    const zoom = d3.zoom()
+      .scaleExtent([0.4, 3])
+      .on("zoom", (event) => g.attr("transform", event.transform));
+    svg.call(zoom);
+
+    // 4. FORCE SIMULATION
+    const simulation = d3.forceSimulation(graphData.nodes)
+      .force("link", d3.forceLink(graphData.edges).id(d => d.id).distance(100))
+      .force("charge", d3.forceManyBody().strength(-350))
+      .force("center", d3.forceCenter(width / 2, height / 2))
+      .force("collision", d3.forceCollide().radius(d => d.r + 14));
+
+    // 5. DRAW LINKS & LABELS
+    const linkGroup = g.append("g").attr("class", "links");
+
+    const links = linkGroup.selectAll("line")
+      .data(graphData.edges)
+      .join("line")
+      .attr("class", "link");
+
+    const linkLabels = linkGroup.selectAll("text")
+      .data(graphData.edges)
+      .join("text")
+      .attr("class", "link-label")
+      .text(d => d.label);
+
+    // 6. DRAW NODES & LABELS
+    const nodeGroup = g.append("g").attr("class", "nodes");
+
+    const nodes = nodeGroup.selectAll("g")
+      .data(graphData.nodes)
+      .join("g")
+      .call(d3.drag()
+        .on("start", dragstarted)
+        .on("drag", dragged)
+        .on("end", dragended));
+
+    nodes.append("circle")
+      .attr("class", "node")
+      .attr("r", d => d.r)
+      .attr("fill", d => colorMap[d.type] || "#94a3b8")
+      .on("mouseenter", handleHover)
+      .on("mouseleave", handleMouseLeave);
+
+    nodes.append("text")
+      .attr("class", "node-label")
+      .attr("x", d => d.r + 6)
+      .attr("y", 4)
+      .text(d => d.label);
+
+    // 7. TICK FUNCTION
+    simulation.on("tick", () => {
+      links
+        .attr("x1", d => d.source.x)
+        .attr("y1", d => d.source.y)
+        .attr("x2", d => d.target.x)
+        .attr("y2", d => d.target.y);
+
+      linkLabels
+        .attr("x", d => (d.source.x + d.target.x) / 2)
+        .attr("y", d => (d.source.y + d.target.y) / 2);
+
+      nodes
+        .attr("transform", d => `translate(${d.x},${d.y})`);
+    });
+
+    // 8. INTERACTION: EGO-NETWORK HOVER & TOOLTIP
+    const tooltip = d3.select("#tooltip");
+
+    function handleHover(event, d) {
+      const neighborNodeIds = new Set([d.id]);
+      const activeEdges = new Set();
+
+      graphData.edges.forEach(edge => {
+        if (edge.source.id === d.id) {
+          neighborNodeIds.add(edge.target.id);
+          activeEdges.add(edge);
+        } else if (edge.target.id === d.id) {
+          neighborNodeIds.add(edge.source.id);
+          activeEdges.add(edge);
+        }
+      });
+
+      nodes.classed("dimmed", n => !neighborNodeIds.has(n.id));
+      links.classed("dimmed", e => !activeEdges.has(e));
+      links.classed("highlighted", e => activeEdges.has(e));
+      linkLabels.classed("visible", e => activeEdges.has(e));
+
+      let html = `<div class="tt-header">${d.label}</div>`;
+      html += `<div class="tt-type" style="color:${colorMap[d.type]}">${d.type.replace("_", " ")}</div>`;
+      
+      for (const [k, v] of Object.entries(d.meta)) {
+        html += `<div class="tt-row"><span style="text-transform:capitalize;">${k.replace("_", " ")}:</span> <b style="color:#fff">${v}</b></div>`;
+      }
+
+      tooltip.html(html)
+        .style("display", "block")
+        .style("left", (event.pageX + 15) + "px")
+        .style("top", (event.pageY - 10) + "px");
+    }
+
+    function handleMouseLeave() {
+      nodes.classed("dimmed", false);
+      links.classed("dimmed", false).classed("highlighted", false);
+      linkLabels.classed("visible", false);
+      tooltip.style("display", "none");
+    }
+
+    // 9. DRAG & PIN HANDLERS
+    function dragstarted(event, d) {
+      if (!event.active) simulation.alphaTarget(0.3).restart();
+      d.fx = d.x;
+      d.fy = d.y;
+    }
+
+    function dragged(event, d) {
+      d.fx = event.x;
+      d.fy = event.y;
+    }
+
+    function dragended(event, d) {
+      if (!event.active) simulation.alphaTarget(0);
+    }
+
+    // 10. CONTROLS
+    document.getElementById("btn-recenter").addEventListener("click", () => {
+      svg.transition().duration(600).call(
+        zoom.transform,
+        d3.zoomIdentity
+      );
+    });
+
+    document.getElementById("btn-unfreeze").addEventListener("click", () => {
+      graphData.nodes.forEach(d => {
+        d.fx = null;
+        d.fy = null;
+      });
+      simulation.alpha(0.6).restart();
+    });
+  </script>
+</body>
+</html>

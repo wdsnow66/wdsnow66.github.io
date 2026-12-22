@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faculty Research Lifecycle: Dr. Crystal L. Mackall</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --grant-color: #38bdf8;
+      --invention-color: #f59e0b;
+      --pub-color: #10b981;
+      --highlight: #ec4899;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-color); color: var(--text-main); padding: 24px; overflow-x: hidden; }
+
+    header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; }
+    h1 { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    .subtitle { font-size: 0.875rem; color: var(--text-muted); margin-top: 4px; }
+    .badges { display: flex; gap: 8px; margin-top: 8px; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; background: #334155; border-radius: 4px; color: #cbd5e1; text-decoration: none; }
+    .badge:hover { background: #475569; }
+
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+    .btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+    .btn:hover { background: #334155; }
+    .btn.active { border-color: var(--grant-color); }
+
+    #viz-container { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; position: relative; overflow: hidden; }
+    svg { display: block; width: 100%; height: auto; }
+
+    .lane-bg:nth-child(even) { fill: #1e293b; }
+    .lane-bg:nth-child(odd) { fill: #182234; }
+    .lane-label { font-size: 0.8rem; font-weight: 600; fill: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .grid line { stroke: #334155; stroke-opacity: 0.4; stroke-dasharray: 2,2; }
+    .axis text { fill: var(--text-muted); font-size: 0.75rem; }
+
+    /* Nodes & Bars */
+    .grant-bar { fill: var(--grant-color); fill-opacity: 0.25; stroke: var(--grant-color); stroke-width: 1.5px; rx: 4px; cursor: pointer; transition: all 0.2s; }
+    .grant-bar:hover, .grant-bar.active { fill-opacity: 0.6; stroke-width: 2.5px; }
+
+    .node-inv { fill: var(--invention-color); stroke: #fff; stroke-width: 1.5px; cursor: pointer; transition: transform 0.2s; }
+    .node-pub { fill: var(--pub-color); stroke: #fff; stroke-width: 1.5px; cursor: pointer; transition: transform 0.2s; }
+    .node-inv:hover, .node-pub:hover, .node-active { stroke: var(--highlight); stroke-width: 3px; filter: drop-shadow(0 0 6px var(--highlight)); }
+
+    /* Links */
+    .causal-link { fill: none; stroke: var(--highlight); stroke-width: 2px; stroke-dasharray: 4,4; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+    .causal-link.visible { opacity: 0.85; }
+
+    /* Tooltip */
+    #tooltip {
+      position: absolute;
+      display: none;
+      background: #0b1120;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.8rem;
+      pointer-events: none;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+      max-width: 320px;
+      z-index: 10;
+    }
+    .tt-title { font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .tt-meta { color: var(--text-muted); font-size: 0.75rem; margin-bottom: 2px; }
+    .tt-tag { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Dr. Crystal L. Mackall, M.D.</h1>
+      <p class="subtitle">Ernest and Amelia Gallo Family Professor | Center for Cancer Cell Therapy</p>
+      <div class="badges">
+        <a class="badge" href="https://profiles.stanford.edu/crystal-mackall" target="_blank">CAP: 73276</a>
+        <a class="badge" href="https://techfinder.stanford.edu/?innovator[13411]=13411" target="_blank">OTL: 13411</a>
+        <a class="badge" href="https://openalex.org/A5087779758" target="_blank">OpenAlex: A5087779758</a>
+        <a class="badge" href="https://scholar.google.com/citations?user=L5KmCDMAAAAJ" target="_blank">Scholar: L5KmCDMAAAAJ</a>
+      </div>
+    </div>
+    <div style="text-align: right;">
+      <p style="font-size: 0.8rem; color: var(--text-muted);">Lifecycle Proof of Concept</p>
+      <p style="font-size: 0.75rem; color: #64748b;">Inputs (Grants) &rarr; Tech Transfer (OTL) &rarr; High-Impact Publications</p>
+    </div>
+  </header>
+
+  <div class="controls">
+    <span style="font-size: 0.8rem; color: var(--text-muted);">Toggle Relationships:</span>
+    <button class="btn active" id="btn-toggle-links">Show Cross-Entity Connections</button>
+    <button class="btn" id="btn-reset-zoom">Reset Zoom</button>
+  </div>
+
+  <div id="viz-container">
+    <div id="tooltip"></div>
+  </div>
+
+  <script>
+    // 1. DATA PAYLOAD
+    const payload = {
+      professor: "Crystal L. Mackall, M.D.",
+      lanes: ["INPUTS: Grants", "OUTPUTS: Inventions (OTL)", "OUTPUTS: Publications"],
+      events: [
+        {
+          lane: "INPUTS: Grants",
+          id: "1U54CA232568",
+          label: "NIH U54: Pediatric Immunotherapy Discovery Network",
+          start: "2018-09-20",
+          end: "2023-08-31",
+          usd: 7500000,
+          funder: "NCI",
+          rel: ["S18-293"]
+        },
+        {
+          lane: "OUTPUTS: Inventions (OTL)",
+          id: "S18-293",
+          label: "Docket S18-293: c-Jun Engineered T-Cells",
+          date: "2018-11-15",
+          collaborators: "Rachel Lynn",
+          status: "Licensed / Patent Pending",
+          rel: ["10.1038/s41586-019-1805-z"]
+        },
+        {
+          lane: "OUTPUTS: Publications",
+          id: "10.1038/s41586-019-1805-z",
+          label: "c-Jun Overexpression in CAR T (Nature)",
+          date: "2019-12-04",
+          citations: 1050,
+          journal: "Nature",
+          rel: ["S18-293"]
+        },
+        {
+          lane: "OUTPUTS: Inventions (OTL)",
+          id: "S19-412",
+          label: "Docket S19-412: GD2-CAR T Cells for Glioma",
+          date: "2019-12-10",
+          collaborators: "Michelle Monje, Robbie Majzner",
+          status: "Active Clinical Trials",
+          rel: ["10.1038/s41586-022-04489-4", "5P01CA257904"]
+        },
+        {
+          lane: "OUTPUTS: Inventions (OTL)",
+          id: "S20-318",
+          label: "Docket S20-318: Transient Inhibition of CAR Signaling",
+          date: "2020-09-02",
+          collaborators: "Evan Weber",
+          status: "Disclosed",
+          rel: ["10.1126/science.aba1786"]
+        },
+        {
+          lane: "INPUTS: Grants",
+          id: "5P01CA257904",
+          label: "NIH P01: Overcoming Barriers in Solid Tumors",
+          start: "2021-04-01",
+          end: "2026-03-31",
+          usd: 11200000,
+          funder: "NCI",
+          rel: ["10.1038/s41586-022-04489-4"]
+        },
+        {
+          lane: "OUTPUTS: Publications",
+          id: "10.1126/science.aba1786",
+          label: "Transient Rest Restores CAR-T (Science)",
+          date: "2021-04-02",
+          citations: 480,
+          journal: "Science",
+          rel: ["S20-318"]
+        },
+        {
+          lane: "OUTPUTS: Publications",
+          id: "10.1038/s41586-022-04489-4",
+          label: "GD2-CAR T for Midline Glioma (Nature)",
+          date: "2022-04-06",
+          citations: 390,
+          journal: "Nature",
+          rel: ["S19-412", "5P01CA257904"]
+        }
+      ]
+    };
+
+    // 2. DIMENSIONS & SETUP
+    const width = 1100;
+    const height = 480;
+    const margin = { top: 40, right: 40, bottom: 40, left: 220 };
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+
+    const svg = d3.select("#viz-container")
+      .append("svg")
+      .attr("viewBox", `0 0 ${width} ${height}`);
+
+    const g = svg.append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    // 3. SCALES
+    const parseDate = d3.timeParse("%Y-%m-%d");
+    const timeDomain = [d3.timeYear.offset(parseDate("2018-01-01"), 0), parseDate("2026-12-31")];
+    
+    const xScale = d3.scaleTime()
+      .domain(timeDomain)
+      .range([0, innerWidth]);
+
+    const yScale = d3.scaleBand()
+      .domain(payload.lanes)
+      .range([0, innerHeight])
+      .padding(0.15);
+
+    // 4. BACKGROUND LANES
+    payload.lanes.forEach((lane) => {
+      g.append("rect")
+        .attr("class", "lane-bg")
+        .attr("x", 0)
+        .attr("y", yScale(lane))
+        .attr("width", innerWidth)
+        .attr("height", yScale.bandwidth())
+        .attr("rx", 6);
+
+      svg.append("text")
+        .attr("class", "lane-label")
+        .attr("x", margin.left - 18)
+        .attr("y", margin.top + yScale(lane) + yScale.bandwidth() / 2 + 4)
+        .attr("text-anchor", "end")
+        .text(lane);
+    });
+
+    // 5. GRID & AXIS
+    const xAxis = d3.axisBottom(xScale).ticks(d3.timeYear.every(1)).tickSize(-innerHeight);
+    const gAxis = g.append("g")
+      .attr("class", "grid axis")
+      .attr("transform", `translate(0,${innerHeight})`)
+      .call(xAxis);
+
+    // 6. DRAW ELEMENTS
+    const linkGroup = g.append("g").attr("class", "link-group");
+    const nodeLookup = new Map();
+
+    // Render Grants (Duration bars)
+    payload.events.filter(d => d.lane === "INPUTS: Grants").forEach(d => {
+      const x1 = xScale(parseDate(d.start));
+      const x2 = xScale(parseDate(d.end));
+      const y = yScale(d.lane) + yScale.bandwidth() * 0.25;
+      const h = yScale.bandwidth() * 0.5;
+
+      const bar = g.append("rect")
+        .attr("class", "grant-bar")
+        .attr("id", "elem-" + d.id.replace(/[^a-zA-Z0-9]/g, "_"))
+        .attr("x", x1)
+        .attr("y", y)
+        .attr("width", Math.max(x2 - x1, 4))
+        .attr("height", h)
+        .on("mouseenter", (e) => handleHover(e, d, true))
+        .on("mouseleave", handleMouseLeave);
+
+      // Label inside bar
+      g.append("text")
+        .attr("x", x1 + 8)
+        .attr("y", y + h / 2 + 4)
+        .attr("fill", "#fff")
+        .attr("font-size", "0.75rem")
+        .attr("font-weight", "500")
+        .attr("pointer-events", "none")
+        .text(`${d.id} ($${(d.usd/1e6).toFixed(1)}M)`);
+
+      nodeLookup.set(d.id, { x: x1 + (x2 - x1) / 2, y: y + h / 2, data: d });
+    });
+
+    // Render Point Events (Inventions and Publications)
+    payload.events.filter(d => d.lane !== "INPUTS: Grants").forEach(d => {
+      const cx = xScale(parseDate(d.date));
+      const cy = yScale(d.lane) + yScale.bandwidth() / 2;
+      const isPub = d.lane.includes("Publications");
+      
+      const r = isPub ? d3.scaleSqrt().domain([0, 1200]).range([7, 16])(d.citations) : 9;
+
+      const circle = g.append("circle")
+        .attr("class", isPub ? "node-pub" : "node-inv")
+        .attr("id", "elem-" + d.id.replace(/[^a-zA-Z0-9]/g, "_"))
+        .attr("cx", cx)
+        .attr("cy", cy)
+        .attr("r", r)
+        .on("mouseenter", (e) => handleHover(e, d, false))
+        .on("mouseleave", handleMouseLeave);
+
+      // Node label
+      g.append("text")
+        .attr("x", cx)
+        .attr("y", cy + r + 14)
+        .attr("text-anchor", "middle")
+        .attr("fill", "#cbd5e1")
+        .attr("font-size", "0.7rem")
+        .attr("pointer-events", "none")
+        .text(isPub ? d.journal : d.id);
+
+      nodeLookup.set(d.id, { x: cx, y: cy, data: d });
+    });
+
+    // 7. BUILD CROSS-LIFECYCLE CONNECTIONS (BEZIER CURVES)
+    let showLinks = true;
+    function renderCausalLinks() {
+      linkGroup.selectAll("*").remove();
+      payload.events.forEach(source => {
+        if (!source.rel) return;
+        source.rel.forEach(targetId => {
+          const s = nodeLookup.get(source.id);
+          const t = nodeLookup.get(targetId);
+          if (s && t) {
+            const path = d3.path();
+            path.moveTo(s.x, s.y);
+            const midY = (s.y + t.y) / 2;
+            path.bezierCurveTo(s.x, midY, t.x, midY, t.x, t.y);
+
+            linkGroup.append("path")
+              .attr("class", `causal-link link-from-${source.id.replace(/[^a-zA-Z0-9]/g, "_")} link-to-${targetId.replace(/[^a-zA-Z0-9]/g, "_")}`)
+              .attr("d", path.toString())
+              .classed("visible", showLinks);
+          }
+        });
+      });
+    }
+    renderCausalLinks();
+
+    // 8. INTERACTION & TOOLTIPS
+    const tooltip = d3.select("#tooltip");
+
+    function handleHover(event, d, isRange) {
+      // Highlight element & related nodes
+      d3.select(event.currentTarget).classed("node-active", true).classed("active", true);
+
+      if (d.rel) {
+        d.rel.forEach(relId => {
+          d3.select("#elem-" + relId.replace(/[^a-zA-Z0-9]/g, "_"))
+            .classed("node-active", true)
+            .classed("active", true);
+        });
+      }
+
+      // Populate tooltip
+      let html = `<div class="tt-title">${d.label}</div>`;
+      if (isRange) {
+        html += `<div class="tt-meta">Awarding Agency: <b>${d.funder}</b></div>`;
+        html += `<div class="tt-meta">Active: <b>${d.start} &rarr; ${d.end}</b></div>`;
+        html += `<div class="tt-meta">Total Funding: <b style="color:var(--grant-color)">$${d.usd.toLocaleString()}</b></div>`;
+        html += `<span class="tt-tag" style="background:#0369a1;color:#e0f2fe;">Federal Grant</span>`;
+      } else if (d.lane.includes("Inventions")) {
+        html += `<div class="tt-meta">Disclosed: <b>${d.date}</b></div>`;
+        html += `<div class="tt-meta">Innovators: <b>${d.collaborators}</b></div>`;
+        html += `<div class="tt-meta">Translational Status: <b>${d.status}</b></div>`;
+        html += `<span class="tt-tag" style="background:#b45309;color:#fef3c7;">Stanford Tech Transfer</span>`;
+      } else {
+        html += `<div class="tt-meta">Published: <b>${d.date} (${d.journal})</b></div>`;
+        html += `<div class="tt-meta">DOI: <b>${d.id}</b></div>`;
+        html += `<div class="tt-meta">Citations: <b style="color:var(--pub-color);">${d.citations}</b></div>`;
+        html += `<span class="tt-tag" style="background:#047857;color:#d1fae5;">Peer-Reviewed Output</span>`;
+      }
+
+      tooltip.html(html)
+        .style("display", "block")
+        .style("left", (event.pageX - 30) + "px")
+        .style("top", (event.pageY + 20) + "px");
+    }
+
+    function handleMouseLeave() {
+      d3.selectAll(".node-active, .active").classed("node-active", false).classed("active", false);
+      tooltip.style("display", "none");
+    }
+
+    // 9. CONTROLS LOGIC
+    document.getElementById("btn-toggle-links").addEventListener("click", function() {
+      showLinks = !showLinks;
+      this.classList.toggle("active", showLinks);
+      d3.selectAll(".causal-link").classed("visible", showLinks);
+    });
+
+    document.getElementById("btn-reset-zoom").addEventListener("click", function() {
+      xScale.domain(timeDomain);
+      gAxis.call(xAxis);
+      // Reposition elements
+      location.reload();
+    });
+  </script>
+</body>
+</html>
