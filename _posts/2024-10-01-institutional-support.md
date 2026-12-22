@@ -1,6 +1,5 @@
 ---
 layout: post
-published: false
 title: "Institutional Support"
 author: "wdsnow"
 categories: journal
