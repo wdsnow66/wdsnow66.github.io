@@ -11,7 +11,7 @@ I'm an engineer, starting as an electronics engineer in Silicon Valley and later
 
 Our business in this space, Visible Legacy, is offline at the moment due to the risky and hostile internet environment.
 
-Trying new things
+My esteemed collegue in VL has suggested for some time that AI may be the best path.  I did a quick prototype and I believe hes is right as usual. I will explore this more and post soon.
 * [Graph](/pages/graph.html){:target="_blank"}
 * [Timeline](/pages/timeline.html){:target="_blank"}
 
