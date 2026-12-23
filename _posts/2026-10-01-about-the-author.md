@@ -12,8 +12,8 @@ I'm an engineer, starting as an electronics engineer in Silicon Valley and later
 Our business in this space, Visible Legacy, is offline at the moment due to the risky and hostile internet environment.
 
 Trying new things
-[Graph](/pages/graph.html){:target="_blank"}
-[Timeline](/pages/timeline.html){:target="_blank"}
+* [Graph](/pages/graph.html){:target="_blank"}
+* [Timeline](/pages/timeline.html){:target="_blank"}
 
 wdsnow
 
