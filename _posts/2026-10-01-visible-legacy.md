@@ -4,7 +4,7 @@ title: "Visible Legacy"
 author: "wdsnow"
 categories: journal
 tags: [documentation,author]
-image: logo_vl_blue_trans.jpg
+image: logo_vl_blue_trans.png
 ---
 
 Our website, Visible Legacy, is offline at the moment due to the risky and hostile internet environment.
