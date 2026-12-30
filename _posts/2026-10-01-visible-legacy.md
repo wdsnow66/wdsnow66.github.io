@@ -7,7 +7,7 @@ tags: [documentation,author]
 image: vl_logo_globe.jpg
 ---
 
-# Visible Legacy
+## Current Project
 Our website, Visible Legacy, is offline at the moment due to the risky and hostile internet environment.
 
 [Visible Legacy](https://www.visiblelegacy.com){:target="_blank"}
